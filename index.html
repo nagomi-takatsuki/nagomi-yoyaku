@@ -8,34 +8,42 @@
   body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;padding:40px 20px;color:#222;background:#fff;text-align:center}
   p{line-height:1.7}
   .err{color:#c00}
+  a.tel{display:inline-block;margin-top:16px;color:#06c755}
 </style>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body>
 <p id="msg">本人確認をしています…</p>
+<p id="tel" style="display:none"><a class="tel" href="tel:0726698844">お電話でのご予約：072-669-8844</a></p>
 <script>
 /*
-  LINEログイン（LIFF）の入口ページ（下書き 2026-12-21）
-  - LINEの中で開かれ、開いた人のLINEアカウントを確かめるための「IDトークン」をLINEから受け取る
-  - そのIDトークンを付けて、Apps Scriptの予約画面へ移る
-  - 予約画面（Apps Script）側で、IDトークンが本物か・誰のものかをLINEに問い合わせて確かめる
-  このページ自体は、患者さんの情報を何も持たない・表示しない。
-  設定する値は2つだけ（どちらも秘密の値ではない）
+  LINEログイン（LIFF）の入口ページ（2026-12-21）
+  1. LINEの中で開かれ、開いた人のLINEアカウントの「IDトークン」をLINEから受け取る
+  2. IDトークンを本人確認の窓口（LINE登録者のApps Script）に送る
+     窓口がLINEに問い合わせて本物か確かめ、連携済みの本人なら2時間だけ使える予約画面のURLを返す
+  3. そのURLへ移る
+  このページ自体は、患者さんの情報を何も持たない・表示しない。秘密の値も入っていない。
 */
-var LIFF_ID     = '2013326794-1aVQYD7B';
-var BOOKING_URL = 'https://script.google.com/macros/s/AKfycbwHQJCO3dxwtYDeRZurYCp_Ag-W2ps8QVndlL_SIJH8Ar1BPIH9f03JCHUIRj18c40drw/exec';
+var LIFF_ID  = '2013326794-1aVQYD7B';
+var AUTH_URL = 'https://script.google.com/macros/s/AKfycbzTQTTjNZCxF9dFXwpDRA10M90-ItfOcD_AmqJ9JRer3tnJP1U9pQYw9gIcdBTjNQr__g/exec';
 
 function show(text, isErr) {
   var el = document.getElementById('msg');
   el.textContent = text;
   el.className = isErr ? 'err' : '';
+  if (isErr) document.getElementById('tel').style.display = 'block';
 }
 
 liff.init({ liffId: LIFF_ID }).then(function () {
   if (!liff.isLoggedIn()) { liff.login(); return; } /* LINEの外で開かれたときはLINEログインへ */
   var idToken = liff.getIDToken();
   if (!idToken) { show('本人確認ができませんでした。LINEのトーク画面から開き直してください。', true); return; }
-  location.replace(BOOKING_URL + '?lt=' + encodeURIComponent(idToken));
+  return fetch(AUTH_URL + '?lt=' + encodeURIComponent(idToken))
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (res && res.ok && res.url) { location.replace(res.url); return; }
+      show((res && res.message) || '本人確認ができませんでした。', true);
+    });
 }).catch(function () {
   show('読み込みに失敗しました。LINEのトーク画面から開き直すか、お電話でご予約ください。', true);
 });
