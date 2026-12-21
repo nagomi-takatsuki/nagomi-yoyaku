@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ご予約｜なごみ鍼灸整骨院 たかつき院</title>
+<style>
+  body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;padding:40px 20px;color:#222;background:#fff;text-align:center}
+  p{line-height:1.7}
+  .err{color:#c00}
+</style>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+</head>
+<body>
+<p id="msg">本人確認をしています…</p>
+<script>
+/*
+  LINEログイン（LIFF）の入口ページ（下書き 2026-12-21）
+  - LINEの中で開かれ、開いた人のLINEアカウントを確かめるための「IDトークン」をLINEから受け取る
+  - そのIDトークンを付けて、Apps Scriptの予約画面へ移る
+  - 予約画面（Apps Script）側で、IDトークンが本物か・誰のものかをLINEに問い合わせて確かめる
+  このページ自体は、患者さんの情報を何も持たない・表示しない。
+  設定する値は2つだけ（どちらも秘密の値ではない）
+*/
+var LIFF_ID     = 'ここにLIFF ID';                 /* 例：2001234567-AbCdEfGh */
+var BOOKING_URL = 'https://script.google.com/macros/s/AKfycbwHQJCO3dxwtYDeRZurYCp_Ag-W2ps8QVndlL_SIJH8Ar1BPIH9f03JCHUIRj18c40drw/exec';
+
+function show(text, isErr) {
+  var el = document.getElementById('msg');
+  el.textContent = text;
+  el.className = isErr ? 'err' : '';
+}
+
+liff.init({ liffId: LIFF_ID }).then(function () {
+  if (!liff.isLoggedIn()) { liff.login(); return; } /* LINEの外で開かれたときはLINEログインへ */
+  var idToken = liff.getIDToken();
+  if (!idToken) { show('本人確認ができませんでした。LINEのトーク画面から開き直してください。', true); return; }
+  location.replace(BOOKING_URL + '?lt=' + encodeURIComponent(idToken));
+}).catch(function () {
+  show('読み込みに失敗しました。LINEのトーク画面から開き直すか、お電話でご予約ください。', true);
+});
+</script>
+</body>
+</html>
